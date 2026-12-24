@@ -9,3 +9,8 @@ __pycache__/
 backend/data/
 data/
 logs/
+backend/demo_data/
+.vercel
+
+.vercel
+.env*

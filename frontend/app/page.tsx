@@ -53,6 +53,7 @@ import { api, setCsrf, money, short, when, type Json } from "../lib/api";
 import Provenance from "../components/provenance";
 import { ThemeToggle } from "../components/theme-provider";
 
+const DEMO = process.env.NEXT_PUBLIC_DEMO === "1"; // the public demo, see backend/app/demo.py
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
@@ -484,7 +485,42 @@ function App() {
         <section className="login-form">
           <ShieldCheck size={34} className="blue" />
           <h2>Welcome to mission control</h2>
-          <p className="muted">Sign in to your local MandateTrail sandbox.</p>
+          <p className="muted">
+            {DEMO
+              ? "This is a shared public demo with made-up data. It resets on its own."
+              : "Sign in to your local MandateTrail sandbox."}
+          </p>
+          {DEMO ? (
+            <>
+              {error && (
+                <div className="error" role="alert">
+                  {error}
+                </div>
+              )}
+              <button
+                className="button"
+                style={{ margin: "20px 0" }}
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    const u = await api("/auth/demo", {});
+                    setCsrf(u.csrf);
+                    setUser(u);
+                    return u;
+                  }, "Signed in")
+                }
+              >
+                {busy ? (
+                  <LoaderCircle className="spin" size={16} />
+                ) : (
+                  <Lock size={16} />
+                )}
+                Enter the live demo
+                <ArrowRight size={16} />
+              </button>
+            </>
+          ) : (
           <form
             onSubmit={loginForm.handleSubmit(async (values) => {
               await act(async () => {
@@ -526,14 +562,15 @@ function App() {
               <ArrowRight size={16} />
             </button>
           </form>
-          <div className="hint">
+          )}
+          {!DEMO && <div className="hint">
             <KeyRound size={17} />
             <span>
               Your generated password is in{" "}
               <code>backend/data/DEMO_CREDENTIALS.txt</code>. The launcher
               displays its location.
             </span>
-          </div>
+          </div>}
           <p className="tiny muted">
             Local development prototype · Ed25519-signed authority · simulated
             payments

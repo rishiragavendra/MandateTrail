@@ -1,0 +1,6 @@
+**/node_modules
+**/.next
+backend/data
+backend/demo_data
+frontend/theme-verification
+docs

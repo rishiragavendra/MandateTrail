@@ -18,6 +18,7 @@ from . import schemas as s
 from . import lab
 from . import agent
 from . import injections
+from . import demo
 
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_MINUTES = 15
@@ -78,9 +79,16 @@ def database():
         except Exception:
             db.rollback(); raise
 
+def demo_session(db, token):
+    user = db.scalar(select(User).where(User.email == demo.EMAIL))
+    auth = c.add(db, user.org, 'auth', demo.session_data(token, user.id, c.future(demo.TTL_SECONDS // 60)))
+    db.flush()
+    return auth
+
 def identity(request: Request, db=Depends(database)):
     token = request.cookies.get('mt_session')
     auth = db.scalar(select(Record).where(Record.kind == 'auth', Record.data['token_hash'].as_string() == digest(token or '')))
+    if auth is None and token and demo.valid(token): auth = demo_session(db, token)
     c.require(auth is not None and not c.expired(auth.data['expires']), 'AUTHENTICATION_REQUIRED', 401)
     user = db.get(User, auth.data['user_id'])
     c.require(user is not None, 'AUTHENTICATION_REQUIRED', 401)
@@ -150,6 +158,15 @@ def login(body: s.Login, response: Response, db=Depends(database)):
     c.audit(db, user.org, 'auth.login', user.id)
     response.set_cookie('mt_session', token, httponly=True, samesite='strict', secure=os.environ.get('COOKIE_SECURE') == '1', max_age=28800)
     return {'id': user.id, 'email': user.email, 'role': user.role, 'csrf': csrf}
+
+@app.post('/api/v1/auth/demo')
+def login_demo(response: Response, db=Depends(database)):
+    c.require(demo.ENABLED, 'DEMO_DISABLED', 404)
+    token = demo.new_token(); auth = demo_session(db, token)
+    user = db.get(User, auth.data['user_id'])
+    c.audit(db, user.org, 'auth.demo_login', user.id)
+    response.set_cookie('mt_session', token, httponly=True, samesite='strict', secure=os.environ.get('COOKIE_SECURE') == '1', max_age=demo.TTL_SECONDS)
+    return {'id': user.id, 'email': user.email, 'role': user.role, 'csrf': auth.data['csrf']}
 
 @app.get('/api/v1/auth/me')
 def me(request: Request, user=Depends(identity), db=Depends(database)):
