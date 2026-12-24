@@ -1,5 +1,13 @@
 # MandateTrail · Orbital Intelligence
 
+A security sandbox for AI agents that handle money.
+
+[![MandateTrail command center](docs/preview.jpg)](https://mandatetrail.vercel.app)
+
+**Live:** https://mandatetrail.vercel.app
+
+Press **Enter the live demo**; no password is needed. Visitors share one sandbox, and it resets on its own.
+
 A working local financial-agent security sandbox: signed authority, cross-session field provenance, deterministic policy decisions, exact-payload human approvals, controlled simulated execution, and verifiable evidence.
 
 **Synthetic data and simulated payments only. No bank credentials, live payment connections, or API/model keys are needed.**
